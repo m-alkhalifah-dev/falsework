@@ -1,0 +1,13 @@
+{
+  "name": "falsework-kit",
+  "private": true,
+  "description": "Standalone runner for the safety-gate test suite. In a real adoption the suite runs under your project's own test setup; this file exists so you can try the gate before adopting.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  }
+}

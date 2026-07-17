@@ -1,0 +1,5 @@
+# The review stamp is session-local machine state — never commit it.
+.claude/review-stamp.json
+node_modules/
+# The kit is a template — the standalone test-runner lockfile is machine state, not kit.
+package-lock.json
