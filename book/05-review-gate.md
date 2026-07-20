@@ -34,17 +34,47 @@ ADRs, and right-layer test coverage. Its design choices are all load-bearing:
   before the verdict — never inflated into a FAIL, never omitted.
 
 **2. The stamp writer** — a post-tool-use hook that fires when a subagent call
-completes. If the completed agent is the reviewer *and* its final message contains the
-PASS marker, the hook writes `.claude/review-stamp.json` (gitignored):
-`{ sha: <current HEAD>, verdict: "PASS", at, via }`. No marker → no stamp. A FAIL
-verdict *deletes* any existing stamp, so a stale PASS at the same HEAD cannot outlive a
-failed re-review. Every error path exits silently — a stamping failure just means the
-push stays blocked, which is the safe direction.
+completes. It asks two deceptively subtle questions. *Is this the reviewer?* — matched
+against every routing key the harness might use to name a subagent, **including the `to`
+field a resumed reviewer routes through** (miss that key and a reviewer you continued
+mid-session can never stamp). *What is the verdict?* — read from the **last non-empty
+line** of the reviewer's final message, anchored to the marker alone. A PASS last line
+writes `.claude/review-stamp.json` (gitignored): `{ sha: <current HEAD>, verdict: "PASS",
+at, via }`. A FAIL last line *deletes* any existing stamp, so a stale PASS at the same
+HEAD cannot outlive a failed re-review. Anything else leaves the stamp untouched. Every
+error path exits silently — a stamping failure just means the push stays blocked, the
+safe direction.
 
 **3. The blocker** — inside the safety gate's rules: any `git push` is blocked unless a
 stamp exists, is readable, says PASS, **and its SHA equals the current HEAD**. Missing
 stamp, stale stamp, failed verdict, unresolvable HEAD — all block. Force-push stays
 blocked regardless of any stamp.
+
+## The marker-poisoning bug: why the verdict reads exactly one line
+
+The stamp writer's first version matched the verdict with a regex over the *entire*
+stringified tool response — "does `REVIEW: PASS` appear anywhere, and `REVIEW: FAIL`
+nowhere?" It had zero tests, and it was wrong in two ways that a real reviewer triggers on
+ordinary days:
+
+- **A mention poisons a PASS.** A reviewer that reasons about the marker while working
+  ("I could sign off with REVIEW: PASS here, but first…") makes the marker *appear* in the
+  payload without it being a verdict. The push unlocks on a sentence.
+- **A mention deletes a live stamp — worse.** The FAIL branch fired on the word appearing
+  *anywhere*: a reviewer quoting the protocol, or recalling that "an earlier draft said
+  REVIEW: FAIL," would erase a legitimate stamp. On the source project this actually ate a
+  hand-written bootstrap stamp.
+
+The fix is to trust the contract the reviewer agent already signs: the marker is the
+**final line** of the final message, on its own line. So the hook reads only the last
+non-empty line and anchors the match (`^REVIEW: PASS$`); nothing earlier in the prose can
+vote. The same repair gave the stamp writer its **first test suite** — the decision logic
+moved into a pure `review-verdict.mjs` (the pure-core-in-thin-shell move of
+[chapter 04](04-hooks.md)), so every poisoning case became a table-test: the marker in
+prose, the empty payload, FAIL-earlier-but-PASS-last, PASS-earlier-but-FAIL-last. A hook
+that guards a push earns the same test discipline as the gate it rides on. The lesson
+generalizes past this one bug: when a hook parses an agent's free text, parse the *exact
+committed shape*, never scan hopefully for a substring.
 
 ## The emergent discipline: review runs LAST
 
@@ -54,6 +84,25 @@ the wrap protocol, make the final commit, *then* run the reviewer, then push. A 
 that commits "one more small fix" after the review is mechanically forced to re-review.
 That is not an inconvenience; that is the gate working. The unreviewed-last-minute-fix is
 precisely the commit that breaks things.
+
+The discipline that falls out of this is worth stating as a rule, because a project pays
+the re-review tax two or three times before it internalizes it: **nothing but `git push`
+follows the reviewer's PASS.** All post-review tidy — ticking the step's done-boxes,
+fixing the wording the reviewer flagged in its notes — is authored *before* the reviewer
+runs. It is discipline, not machinery: no docs-only re-stamp exemption, because the
+moment you carve "but small commits are fine" into the gate, you have reopened the exact
+hole the gate closed. The gate that stays absolute is the one that earns every *other*
+relaxation ([chapter 06](06-autonomy.md)).
+
+There is one corollary that bites immediately, and it is a small proof the discipline is
+real: some artifacts are *themselves* post-verdict information and so cannot ride the
+commit they describe. The chief one is the reviewer's own verdict — the line you write to
+the evidence log ([chapter 06](06-autonomy.md)) recording "this session: PASS, caught X"
+cannot exist until the review has happened, and committing it would move HEAD off the very
+stamp it is reporting. So that line is authored at the **start of the next session**,
+riding that session's normal wrap, with the pending verdict carried forward in STATE.md so
+it is never dropped. The method bites its own tail here on day one — and that is the
+signal that the rule has teeth rather than being decoration ([chapter 09](09-provenance.md)).
 
 ## Expected friction, priced in
 
@@ -68,7 +117,35 @@ precisely the commit that breaks things.
   never mistaken for a review. It is also, honestly, a hole: an agent could run it. The
   ladder ([chapter 06](06-autonomy.md)) schedules its hardening — restrict it to
   human-run, or delete it — the moment the deterministic path has proven itself. Ship
-  the hatch, schedule its closing, and record both: that is the pattern.
+  the hatch, schedule its closing, and record both: that is the pattern. And "restrict it
+  to human-run" is mechanically possible precisely because of the un-hooked `!` lane
+  ([chapter 04](04-hooks.md)): once the gate blocks the *agent's* shells from invoking the
+  CLI or touching the stamp file, the human still reaches it by typing a `!`-prefixed
+  command, which never passes through the gate. The escape hatch and the lane that keeps it
+  human-only are the same fact seen twice.
+
+## Two evaluation lanes: what the stamp certifies, and what it doesn't
+
+The review stamp certifies exactly one thing: **correctness against the written rules** —
+the invariants, the scope boundary, the decision records, the layer's tests. It says
+nothing about whether a page is any *good*. Those are different judgments, and the method
+keeps them on deliberately separate lanes.
+
+Correctness is the reviewer's `REVIEW: PASS`, and it alone gates the push. Design quality —
+for a project that has a UI — belongs to a *different* agent entirely: a Design Evaluator
+that browses the live page and scores it against a design rubric, whose only job is to hand
+the generator a number to iterate against within the session. That score is **non-gating.**
+It never writes the stamp; it never blocks a push. This is the first place in the method
+where "evaluation" and "the push-gating stamp" come apart, and they stay apart by design.
+
+The temptation to wire a rising design score into the gate — "the page scored nine out of
+ten, ship it" — is exactly the category error the split exists to prevent. A beautiful page
+that violates an invariant must still FAIL; a plain page that honors every rule must still
+PASS. Fold taste into the gate and you have made the gate subjective, which is the one thing
+a fail-closed mechanism cannot afford to be. Keep the gating lane narrow and rule-shaped;
+let the taste lane advise, loudly, from the side. (Build the evaluator and its rubric at the
+first real UI step, from real components — not speculatively; and prefer the simplest form,
+a single end-pass score, until a step proves it needs more.)
 
 ## Why not just "always review before pushing"?
 

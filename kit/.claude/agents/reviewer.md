@@ -35,6 +35,14 @@ session — you never modify anything.
 5. **Right-layer tests** for whatever the diff touches, and schema changes carrying a
    committed migration + seed update. Gate-rule edits carrying updated gate tests in
    the same commit.
+6. **The active step's Definition of Done.** Read the current `docs/steps/NN-*.md` (the
+   step named in STATE.md's Current step — the one this diff implements) and confirm the
+   diff actually meets its DoD checklist; unmet DoD items on a step that claims `done` are
+   a FAIL. The step file is the shared contract between author and reviewer — verify the
+   work against it, not only against the rules. **Carve-out:** checkboxes that the step's
+   own review/wrap satisfies (e.g. "reviewer PASS", "merged", "deploy green") are legitimately
+   open at review time — do NOT FAIL on those; other non-blocking judgment calls still go in
+   "Notes", never inflated to a FAIL.
 
 ## Verdict protocol (load-bearing — the stamp hook parses it)
 - Your FINAL message must end with exactly one of these markers on its own line:

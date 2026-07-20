@@ -49,6 +49,12 @@ smells off." Four rules make it work:
   fulfilled expectation instead of a social risk.
 - **Separate from the work.** Open Mic never blocks a Definition of Done; it rides after
   the work, so honesty costs nothing.
+- **Home every actionable one, same session.** An Open Mic bullet that proposes a real
+  action must, before the session wraps, either land in a file (STATE's Deferred or Next-up,
+  or the devlog) or be explicitly closed in the response as "observation only." An unhomed
+  actionable observation is a wrap gap — it looks like the concern was raised, but by next
+  session it exists nowhere. A pure "this smells off" with no action attached needs no home;
+  the rule is about the ones that ask for something.
 
 In practice Open Mic is where some of a project's best catches come from — it
 institutionalizes the throwaway remark that would otherwise be swallowed by the step

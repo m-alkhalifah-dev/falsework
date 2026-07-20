@@ -29,17 +29,19 @@ phantom breakage. Run the install once yourself with the prompt suppressed, e.g.
 Copy into your repo root, merging with what exists:
 
 ```
-CLAUDE.template.md        → CLAUDE.md          (fill every «placeholder»)
-docs/STATE.template.md    → docs/STATE.md
-docs/AUTONOMY.template.md → docs/AUTONOMY.md
-docs/adr/0000-template.md → docs/adr/0000-template.md
-docs/steps/TEMPLATE.md    → docs/steps/TEMPLATE.md
-docs/retro/TEMPLATE.md    → docs/retro/TEMPLATE.md
-.claude/settings.json     → .claude/settings.json   (merge if you have one)
+CLAUDE.template.md            → CLAUDE.md          (fill every «placeholder»)
+docs/STATE.template.md        → docs/STATE.md
+docs/AUTONOMY.template.md     → docs/AUTONOMY.md
+docs/REVIEWER-LOG.template.md → docs/REVIEWER-LOG.md   (the gate-#2 evidence source)
+docs/adr/0000-template.md     → docs/adr/0000-template.md
+docs/steps/TEMPLATE.md        → docs/steps/TEMPLATE.md
+docs/retro/TEMPLATE.md        → docs/retro/TEMPLATE.md
+.claude/settings.json         → .claude/settings.json   (merge if you have one)
 .claude/agents/reviewer.md
-.claude/hooks/*.mjs       (7 scripts, no dependencies)
+.claude/hooks/*.mjs           (8 scripts + two `.d.mts` type surfaces, no dependencies)
 tests/hooks/gate.test.ts
-.gitignore                (merge: review-stamp + node_modules lines)
+tests/hooks/stamp-hook.test.ts
+.gitignore                    (merge: review-stamp + node_modules lines)
 ```
 
 A naming note for anyone diffing against the project this kit was extracted from: the
@@ -70,8 +72,14 @@ module directly — if your `vitest` include glob covers `tests/**/*.test.ts`, y
 - **docs/STATE.md** — your current reality. Next-up #1 should be your first step file.
 - **docs/AUTONOMY.md** — keep the gate table; adjust who "the human" is and confirm each
   never-relax floor actually matches your risk tolerance. Do not delete floors casually.
-- **.claude/agents/reviewer.md** — point its checklist at *your* invariants and ADR
-  numbers as they come to exist. Keep the verdict protocol and the model pin verbatim.
+- **docs/REVIEWER-LOG.md** — start it empty (just the header). It is the append-only evidence
+  source AUTONOMY gate #2 reads to decide when batch review may activate; it must exist and
+  accrue from your first reviewed session, or the gate has no data. One line per reviewer run.
+- **.claude/agents/reviewer.md** — point its checklist at *your* invariants and decision-record
+  numbers as they come to exist. Keep the verdict protocol verbatim. **Re-check the `model:` pin
+  against current model names before you rely on it:** the kit pins a concrete model, but concrete
+  names age out while the *principle* (pin the strongest model you have, [book chapter 07](../book/07-model-routing.md))
+  is evergreen — pin the current strongest, not whatever string the kit happened to ship.
 
 ## 4 · First-session checklist
 

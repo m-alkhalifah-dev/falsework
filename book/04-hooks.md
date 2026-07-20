@@ -62,6 +62,12 @@ prove an edit didn't break a rule. The standing rule: **every gate edit updates 
 suite in the same commit.** Your safety net gets the same test discipline as your
 product.
 
+The stamp writer of [chapter 05](05-review-gate.md) later earned the *same* shape, and
+for the same reason: its verdict logic moved into a pure `review-verdict.mjs` inside the
+thin `post-agent-review-stamp.mjs` shell, with its own committed suite. Any hook whose
+decision is more than one line belongs in a pure core you can table-test — the wrapper
+keeps the I/O, the core keeps the judgment.
+
 Two asymmetric failure policies, both deliberate:
 
 - **Fail open on unparseable input.** Garbage on stdin → allow. A broken gate must not
@@ -96,3 +102,14 @@ them would loosen it for real cases too. Document them where the agent will re-r
 commit in a sibling folder — even when that's the task. Don't weaken the rule; let the
 human run those commands. (This turns out to be a feature; see
 [chapter 09](09-provenance.md).)
+
+**The human `!` lane is un-hooked — hooks do not see everything a shell runs.** It is
+tempting to think the pre-tool-use gate governs *all* shell activity. It does not: it
+governs the **agent's tool-call lane**. When the human types a `!`-prefixed command in the
+session (Claude Code's bash-mode), that command runs **without firing PreToolUse hooks at
+all** — verified empirically. This is by design, and load-bearing: it is exactly what lets
+a human-run escape hatch (the manual stamp CLI of [chapter 05](05-review-gate.md)) stay
+reachable *by the human* even after the gate is hardened to block the agent's shells from
+touching it. Say it precisely, then, in your docs: the gate covers everything the *agent*
+runs; the human's `!` lane is deliberately outside it. A rule you believe is total, but
+isn't, is worse than one whose edges you've mapped.

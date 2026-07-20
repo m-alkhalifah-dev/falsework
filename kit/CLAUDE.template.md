@@ -42,6 +42,24 @@ OUT (say no on sight, log to the ideas file): «everything you will be tempted b
 - Rule: every custom agent in `.claude/agents/` pins `model:` explicitly — a
   gate-critical agent never inherits whatever the session happens to be running.
 
+## Review tiers & the stamp convention
+- **Two tiers (adopt the design early; activate batch late).** *Full-gate* — per-file
+  review-in-chat + deterministic `reviewer` PASS + human push OK — for the load-bearing set:
+  «schema · migrations · decision records · auth · core · gate-critical hooks». *Batch/lighter*
+  — reviewed as a group — for «tests · UI · content». Batch stays INACTIVE until AUTONOMY gate #2's
+  evidence bar is met (`docs/REVIEWER-LOG.md` shows the streak) AND the human activates it. Until
+  then, everything is full-gate.
+- **The reviewer runs LAST, and nothing but `git push` follows its PASS (D4).** Its PASS stamps
+  the current HEAD; any later commit invalidates the stamp and forces a re-review. So author ALL
+  post-review tidy (doc box-ticking, wording the reviewer flagged) BEFORE invoking the reviewer.
+  A corollary bites on day one: the reviewer's own verdict is post-verdict information, so the
+  `REVIEWER-LOG.md` line recording it CANNOT ride the commit it reviewed — author that line at the
+  START of the next session (carry the pending verdict in STATE.md). No docs-only re-stamp exemption:
+  that would weaken the gate that earns every other relaxation.
+- **Design quality is a separate, non-gating lane.** If a step has UI, a Design Evaluator may score
+  it against a rubric so the generator iterates — but that score NEVER wires into the push stamp.
+  Correctness gates push; taste does not. (See `docs/AUTONOMY.md` → Evaluation lanes.)
+
 ## Session rhythm (every session)
 1. Read `docs/STATE.md` + the current `docs/steps/NN-*.md` + any ADR named there.
 2. Do EXACTLY one step. New work discovered mid-session gets LOGGED (STATE or the ideas
@@ -78,7 +96,10 @@ updated · merged + CI green. No step N+1 before this.
 2. Non-trivial decision made → ADR (append-only, never rewrite history).
 3. Schema changed → migration committed, seed updated.
 4. Definition of Done gate met for the step touched.
-5. Commit/merge as configured; leave the tree clean.
+5. Commit/merge as configured; leave the tree clean. **If the `reviewer` ran this session,
+   its verdict is authored at the NEXT session's start** (one line to `docs/REVIEWER-LOG.md`:
+   date · step · PASS/FAIL · what it caught, or "clean") — never onto the reviewed commit (D4).
+   Carry the pending verdict in STATE.md so it is never forgotten.
 6. Append 2–3 lines to `DEVLOG.md` (human language, append-only). DEVLOG is an archive —
    NEVER session-start reading.
 
@@ -91,4 +112,7 @@ the END of every session and read at the START of the next. When in doubt, write
 something the plan misses, a "this smells off." Rules: (a) only real signal — "nothing
 this turn" is valid; (b) observations, NOT permission to act — worth doing → STATE.md,
 the human's call; (c) honest over agreeable — if a decision looks wrong, say so plainly;
-(d) separate from the work, never blocking the DoD.
+(d) separate from the work, never blocking the DoD; (e) home every actionable observation
+same-session — a bullet proposing a real action must land in a file (STATE.md/DEVLOG) or be
+explicitly closed in-response as "observation only" before the session wraps. An unhomed
+actionable observation is a wrap gap; a pure "this smells off" with no action needs no home.

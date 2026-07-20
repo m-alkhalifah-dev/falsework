@@ -61,6 +61,29 @@ rung flipped to READY, exactly as the ladder said it should. Two environment les
 went straight into the never-do list and this kit's adoption guide: ASCII-only project
 paths, and the CI-mode reinstall after any folder move.
 
+## The convention that bit itself on day one
+
+Later, a decision session settled how work gets *evaluated* — the two review tiers, the
+non-gating design lane, and a small discipline for the review gate: author all post-review
+tidy before the reviewer runs, so nothing but the push follows its PASS ([chapter 05](05-review-gate.md)).
+That same session introduced the append-only reviewer-log ([chapter 06](06-autonomy.md)) as
+the evidence source for one day relaxing per-file review. And the convention bit its own tail
+before the ink dried.
+
+The reviewer-log's first entry is a record of a review's verdict — which does not exist until
+the review has run. But the review runs *last*, against the wrapped commit, and its PASS
+stamps that exact commit. Writing the log line into the same session would mean committing
+*after* the stamp, moving HEAD off the very commit the line reports — the stale-stamp
+re-review the new discipline had just been written to prevent. There was no clever escape:
+the log entry, and a handful of done-box ticks that were likewise post-verdict, simply could
+not ride the commit they described. They waited, carried forward in STATE.md, and were
+committed at the *next* session's wrap — exactly as the freshly-written rule said they must.
+
+It is a small thing next to a mangled path, but it is the same shape of proof: a method with
+teeth constrains the people writing it, on day one, in ways they did not get to opt out of.
+A convention you can quietly step around when it is inconvenient was never a convention. This
+one wasn't steppable, so it was real.
+
 ## The extraction was constrained by the thing it extracted
 
 This repo is itself the method's product — a planned extraction step, briefed in STATE

@@ -44,6 +44,38 @@ against what it actually defends against — forgetting and drift, not malice.
   arrives*, marked READY, and implemented as its own step (a hook-behavior change is
   never a rider — [chapter 02](02-one-step.md)).
 
+## The evidence has to be written down too
+
+A gate's relaxation evidence is itself subject to the golden rule ([chapter 00](00-why.md)):
+if it lives only in a chat or in memory, it evaporates before the streak completes. It is
+tempting to keep it in STATE.md, but STATE is *rewritten and compressed every session* — the
+running tally of "how many sessions has the reviewer caught real issues, with any misses?"
+would be summarized away in a week. So the evidence for the per-file-review gate accrues in
+its own **dedicated, append-only file** — the kit calls it `docs/REVIEWER-LOG.md` — one line
+per reviewer run, deliberately outside STATE so it survives compaction. The appending
+discipline *is* the value: a log that silently stops accruing is worse than none, because it
+looks like evidence while being a gap.
+
+Two honesty rules keep the log from lying to you. **A clean session is not a catch:** "the
+reviewer ran and found nothing" and "the reviewer caught a real bug" are different data, and
+only the second builds the case that the reviewer can be trusted with less supervision —
+record which is which. **A miss resets the streak:** if a human later finds something the
+reviewer waved through, that goes in the log too, and the count starts over. Evidence you
+only let accrue in the flattering direction is not evidence.
+
+## Relaxing a gate is a split, not a switch
+
+When gate #2 finally relaxes, note what it relaxes *into*. Not "review is now off" — a
+**two-tier** review. **Full-gate** (per-file review-in-chat + the reviewer + human push OK)
+stays mandatory for the load-bearing set: schema, migrations, decision records, auth, the
+core, gate-critical hooks. **Batch/lighter** review — the group reviewed together rather than
+file-by-file — applies only to the lower-stakes lanes: tests, UI, content. The tiers can be
+*designed* on paper the moment you can describe them; but the batch tier does not *activate*
+until the log shows the streak **and** the human turns it on in a specific session. Adopting
+a design and activating it are two different acts, and keeping them separate is exactly what
+stops "we decided this shape months ago" from quietly sliding into "so it must be running by
+now." Design early, activate late, on the record.
+
 ## Why pre-registered evidence matters
 
 The ladder borrows a trick from experimental science: decide what would change your mind
