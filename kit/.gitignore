@@ -3,3 +3,9 @@
 node_modules/
 # The kit is a template — the standalone test-runner lockfile is machine state, not kit.
 package-lock.json
+# The verdict audit trail must STAY tracked — its whole value is that a FAIL lands in
+# the pending push diff. If your project's .gitignore has a `*.log` pattern, this
+# negation is what saves the trail: the source project shipped the file silently
+# gitignored ("created" is not "tracked" — `git add -A` skips ignored files) and only
+# the review gate caught it. Verify with `git ls-files docs/REVIEWER-AUDIT.log`.
+!docs/REVIEWER-AUDIT.log

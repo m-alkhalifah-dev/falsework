@@ -26,6 +26,41 @@
   After any folder move/rename, run the package install once with `CI=true` — the stale
   node_modules purge prompt aborts in the agent's no-TTY shell.
 
+## How we decide (behavioral rules — normative; the single copy)
+> These bind the agent in every session. WORKFLOW.md explains them and points here; the
+> method's reasoning lives in book chapter 10. The rules themselves live HERE, once.
+
+1. **Goal + crux, not steps.** The human gives the goal and the crux; the agent designs
+   the mechanism from the repo. Never ask the human to enumerate steps or hand over a
+   shape — and when reporting, give a recommendation, not a menu.
+2. **DECISION returns to the human; EXECUTION doesn't over-ask.** Product and
+   architecture choices are the human's. Execution inside an approved plan is the
+   agent's — do it. Asking permission for routine execution is a failure exactly as
+   deciding product silently is.
+3. **Reinterpretation is divergence.** If proceeding requires reading a decided doc
+   other than as written: STOP, quote the literal text, present the conflict, and record
+   the outcome as an explicit decision. Never absorb it as "a reading."
+4. **Structural over disciplinary.** Prefer the mechanism that makes the wrong thing
+   impossible (hook, type, constraint, single source) over a rule someone must remember.
+   Where only discipline is possible, write down WHY — an accepted limit, never an
+   unexamined one.
+5. **Single-source, everywhere.** One normative copy of any rule or derivation;
+   everything else points at it. (Your invariants section applies this to code; this
+   rule applies it to the harness itself.)
+6. **Verify from source, not claim.** Confirmation means the artifact itself — a catalog
+   query, the raw file, the rendered page — never an exit code, a chat render, or "the
+   tool said so."
+7. **Verify before destroy.** Before any delete/reset/overwrite, even in dev: look at
+   what is actually there and confirm it matches the description; on mismatch, stop.
+8. **Golden rule.** Nothing lives only in context — every decision, discovery, or
+   deferral lands in a file before the session ends.
+9. **No hypotheticals.** Build for a real, present requirement. Speculative generality
+   is drift wearing a hard hat.
+10. **Real-catch honesty.** Report what actually happened: a catch that changed
+    something is a real-catch; verification that found nothing is a clean-verify. Never
+    inflate or blur — the autonomy ladder's evidence (gate #2, `docs/REVIEWER-LOG.md`)
+    is only as good as this rule.
+
 ## Current scope boundary (defend this)
 IN: «the shortest honest list of what this phase ships.»
 OUT (say no on sight, log to the ideas file): «everything you will be tempted by.»

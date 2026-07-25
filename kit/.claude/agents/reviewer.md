@@ -52,5 +52,15 @@ session — you never modify anything.
   If you quote it (e.g. when discussing this protocol), write "REVIEW PASS" without
   the colon. A PASS verdict writes the review stamp that unlocks `git push` — treat
   emitting it like signing your name.
+- Immediately BEFORE the verdict line, on its own line, self-classify the review —
+  classified by you, at the moment of maximum information:
+  - `CATCH-CLASS: real-catch — <what the catch changed>` — this review caught something
+    that changed the work (a blocking finding, a forced fix).
+  - `CATCH-CLASS: clean-verify` — verified; nothing caught that changed the work
+    (non-blocking notes may still exist and go in "Notes" as usual).
+  The next session's log author COPIES your classification into `docs/REVIEWER-LOG.md`
+  (the log's third class derives from this line + your Notes — see that file's header),
+  never reconstructs it. The stamp hook parses ONLY the last line, so this line can
+  never affect stamping (pinned by a test in tests/hooks/stamp-hook.test.ts).
 - Judgment calls that are not rule violations go in a short "Notes (non-blocking)"
   section BEFORE the verdict line — never inflate them into a FAIL, never omit them.

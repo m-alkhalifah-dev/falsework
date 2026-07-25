@@ -70,3 +70,15 @@ export function classifyVerdict(toolResponse) {
   if (/^REVIEW:\s*FAIL\b/.test(line)) return "FAIL";
   return null;
 }
+
+// Audit-trail line for EVERY reviewer verdict (book/05-review-gate.md, "the verdict
+// leaves a machine trail"). This template is the SINGLE source of the
+// docs/REVIEWER-AUDIT.log format — the write side and any future read side derive from
+// here, never from a second copy. The wrapper appends it for PASS AND FAIL — a FAIL must
+// be as visible in the push diff as a PASS. null verdicts never audit. `headSha` null →
+// "?" (an unresolvable HEAD never skips the audit — a trail with git-failure holes is a
+// hole exactly where auditing matters). `at` is supplied by the wrapper (the clock is
+// I/O; this module stays pure).
+export function auditLine({ verdict, headSha, at }) {
+  return `${at} · ${verdict} · HEAD ${headSha ?? "?"}\n`;
+}

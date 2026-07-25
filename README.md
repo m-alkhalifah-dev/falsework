@@ -39,7 +39,7 @@ This method treats both as engineering problems, not prompting problems:
 
 | Path | What it is |
 |---|---|
-| [`book/`](book/) | The method, in ten short chapters. Read it start to finish; it explains *why* every piece exists, in the order the pieces depend on each other. |
+| [`book/`](book/) | The method, in eleven short chapters. Read it start to finish; it explains *why* every piece exists, in the order the pieces depend on each other. |
 | [`kit/`](kit/) | The working implementation for Claude Code: hooks, the reviewer agent, templates, and a test suite. Copy it into your repo and replace the placeholders. |
 | [`kit/ADOPT.md`](kit/ADOPT.md) | The setup guide — start here if you want to run the method today. |
 

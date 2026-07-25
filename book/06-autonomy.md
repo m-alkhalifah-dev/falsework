@@ -76,6 +76,10 @@ a design and activating it are two different acts, and keeping them separate is 
 stops "we decided this shape months ago" from quietly sliding into "so it must be running by
 now." Design early, activate late, on the record.
 
+(A further rung above these — continuous execution between written pause-triggers, with
+per-file review moving to full-diff-at-push — exists at this method's source project; it is
+in pilot there and ships here only when its own pre-registered evidence bar is met.)
+
 ## Why pre-registered evidence matters
 
 The ladder borrows a trick from experimental science: decide what would change your mind

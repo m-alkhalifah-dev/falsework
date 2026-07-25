@@ -1,0 +1,1 @@
+# Machine-appended by post-agent-review-stamp.mjs — one line per reviewer verdict (PASS AND FAIL, each with HEAD). Raw corroboration for push review and later audits; NOT the gate-#2 evidence source (that is docs/REVIEWER-LOG.md). Never hand-edit. Commit this file on day one and VERIFY it is tracked (git ls-files) — creation is not tracking.

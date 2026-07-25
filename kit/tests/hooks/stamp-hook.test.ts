@@ -5,8 +5,14 @@
 // and its FAIL branch deleted a live stamp. Pure module — no hooks fire, no I/O (the
 // wrapper's fs/git side effects are proven by a live end-to-end probe, matching the
 // safety-gate wrapper's untested-shell precedent).
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  auditLine,
   isReviewerCall,
   classifyVerdict,
   type Verdict,
@@ -114,6 +120,19 @@ const cases: VCase[] = [
     response: "I nearly wrote REVIEW: PASS.\nBut then:\nREVIEW: FAIL — 1. scope creep in the OUT list",
     expect: "FAIL",
   },
+
+  // --- the CATCH-CLASS self-classification line (reviewer.md) sits immediately
+  // --- BEFORE the verdict line and must never disturb last-line verdict parsing.
+  {
+    name: "CATCH-CLASS penultimate line does not disturb a PASS verdict",
+    response: "Notes (non-blocking): none.\nCATCH-CLASS: clean-verify\nREVIEW: PASS",
+    expect: "PASS",
+  },
+  {
+    name: "CATCH-CLASS penultimate line does not disturb a FAIL verdict",
+    response: "CATCH-CLASS: real-catch — caught X\nREVIEW: FAIL — 1. x.ts:1 rule violated",
+    expect: "FAIL",
+  },
 ];
 
 describe("classifyVerdict — last non-empty line, anchored", () => {
@@ -122,4 +141,55 @@ describe("classifyVerdict — last non-empty line, anchored", () => {
       expect(classifyVerdict(c.response)).toBe(c.expect);
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// The verdict audit trail (book/05 — "the verdict leaves a machine trail")
+// ---------------------------------------------------------------------------
+
+describe("auditLine — single-source docs/REVIEWER-AUDIT.log format", () => {
+  it("PASS line", () =>
+    expect(auditLine({ verdict: "PASS", headSha: "abc1234", at: "2026-01-01T12:00:00.000Z" })).toBe(
+      "2026-01-01T12:00:00.000Z · PASS · HEAD abc1234\n"
+    ));
+  it("FAIL line", () =>
+    expect(auditLine({ verdict: "FAIL", headSha: "abc1234", at: "2026-01-01T12:00:00.000Z" })).toBe(
+      "2026-01-01T12:00:00.000Z · FAIL · HEAD abc1234\n"
+    ));
+  it("unresolvable HEAD → '?' — never skip the audit", () =>
+    expect(auditLine({ verdict: "FAIL", headSha: null, at: "t" })).toBe("t · FAIL · HEAD ?\n"));
+});
+
+// One wrapper-level test — a deliberate, reasoned deviation from the untested-wrapper
+// precedent: the audit path's entire value is the trail's existence, and it is testable
+// with ZERO stamp-forgery surface. The forgery-safe probe pattern, BOTH guards at once:
+// a FAIL payload AND a pointed-away cwd, so this test can never write a real stamp.
+// (Never probe a stamp hook with a PASS-bearing payload against your real repo — a
+// test that can mint a real stamp is itself the vulnerability.) The temp dir is
+// `git init`ed with zero commits: rev-parse HEAD fails DETERMINISTICALLY (and the repo
+// boundary stops any parent-directory walk-up), pinning the "?" audit path.
+describe("wrapper FAIL-audit path (spawned with pointed-away cwd)", () => {
+  const WRAPPER = fileURLToPath(
+    new URL("../../.claude/hooks/post-agent-review-stamp.mjs", import.meta.url)
+  );
+
+  it("appends the FAIL audit line and writes NO stamp", () => {
+    const tmp = mkdtempSync(join(tmpdir(), "stamp-audit-probe-"));
+    try {
+      mkdirSync(join(tmp, "docs"));
+      execFileSync("git", ["init", "-q"], { cwd: tmp });
+      const payload = JSON.stringify({
+        tool_name: "Agent",
+        tool_input: { subagent_type: "reviewer" },
+        cwd: tmp,
+        tool_response: "probe findings\nREVIEW: FAIL — 1. probe.ts:1 deliberate probe",
+      });
+      execFileSync(process.execPath, [WRAPPER], { input: payload }); // exit 0 or this throws
+      const audit = readFileSync(join(tmp, "docs", "REVIEWER-AUDIT.log"), "utf8");
+      expect(audit).toMatch(/^\S+ · FAIL · HEAD \?\n$/);
+      expect(existsSync(join(tmp, ".claude", "review-stamp.json"))).toBe(false);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true, maxRetries: 3 });
+    }
+  });
 });

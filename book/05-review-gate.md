@@ -104,6 +104,33 @@ riding that session's normal wrap, with the pending verdict carried forward in S
 it is never dropped. The method bites its own tail here on day one — and that is the
 signal that the rule has teeth rather than being decoration ([chapter 09](09-provenance.md)).
 
+## The verdict leaves a machine trail
+
+The evidence log of [chapter 06](06-autonomy.md) is human-curated — one considered line
+per review, written a session later. That lag and that judgment are features, but they
+leave a gap: between the verdict and its logging, the only record of a FAIL is the chat
+that heard it. So the stamp writer also appends one machine line per clear verdict — PASS
+*and* FAIL, each with the HEAD it judged — to a **tracked** file, `docs/REVIEWER-AUDIT.log`,
+the moment the verdict lands. Tracked is the entire point: a FAIL line is physically
+present in the diff the human reads at push, so no failed review can be quietly absorbed
+between sessions. Two design details carry the honesty: an unresolvable HEAD records `?`
+rather than skipping the line (a trail with git-failure holes is a hole exactly where
+auditing matters), and the machine file never merges with the human log — machine facts
+and human judgment in one file drift into a single blurred source that is neither.
+
+The reviewer also **classifies its own verdict** on the line before the marker:
+`CATCH-CLASS: real-catch — <what changed>` or `CATCH-CLASS: clean-verify`. The
+classification happens at the moment of maximum information — the reviewer, mid-verdict,
+knows better than anyone whether the review *changed the work* or *confirmed it* — and the
+human copying that line into the evidence log later copies it verbatim, never
+reconstructs it from memory. The distinction is what the autonomy ladder counts ("a clean
+session is not a catch"), so it is minted at the source, not reverse-engineered at the
+log. The stamp hook still parses only the last line, so the classification can never
+affect stamping — pinned by a test.
+
+Both mechanisms proved themselves in their very first live firing, on their own author —
+the "created is not tracked" catch that opens [chapter 10](10-decision-discipline.md).
+
 ## Expected friction, priced in
 
 - **The chatty reviewer.** A reviewer that paraphrases its verdict instead of emitting

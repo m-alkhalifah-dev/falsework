@@ -8,3 +8,8 @@ export declare function isReviewerCall(toolInput?: Record<string, unknown> | nul
 export declare function extractFinalText(toolResponse?: unknown): string;
 export declare function lastNonEmptyLine(text?: string): string;
 export declare function classifyVerdict(toolResponse?: unknown): Verdict;
+export declare function auditLine(input: {
+  verdict: "PASS" | "FAIL";
+  headSha?: string | null;
+  at: string;
+}): string;

@@ -31,8 +31,10 @@ Copy into your repo root, merging with what exists:
 ```
 CLAUDE.template.md            → CLAUDE.md          (fill every «placeholder»)
 docs/STATE.template.md        → docs/STATE.md
+docs/WORKFLOW.template.md     → docs/WORKFLOW.md   (the fresh-assistant onboarding map)
 docs/AUTONOMY.template.md     → docs/AUTONOMY.md
 docs/REVIEWER-LOG.template.md → docs/REVIEWER-LOG.md   (the gate-#2 evidence source)
+docs/REVIEWER-AUDIT.log       → docs/REVIEWER-AUDIT.log (machine-appended verdict trail — commit it day one)
 docs/adr/0000-template.md     → docs/adr/0000-template.md
 docs/steps/TEMPLATE.md        → docs/steps/TEMPLATE.md
 docs/retro/TEMPLATE.md        → docs/retro/TEMPLATE.md
@@ -72,9 +74,19 @@ module directly — if your `vitest` include glob covers `tests/**/*.test.ts`, y
 - **docs/STATE.md** — your current reality. Next-up #1 should be your first step file.
 - **docs/AUTONOMY.md** — keep the gate table; adjust who "the human" is and confirm each
   never-relax floor actually matches your risk tolerance. Do not delete floors casually.
+- **docs/WORKFLOW.md** — name the human and (if you use one) the thinking-layer surface;
+  delete the optional rows/roles you don't have. It explains and points — if you catch
+  yourself writing a NEW rule into it, the rule belongs in CLAUDE.md and WORKFLOW gets a
+  pointer (one normative copy, everywhere).
 - **docs/REVIEWER-LOG.md** — start it empty (just the header). It is the append-only evidence
   source AUTONOMY gate #2 reads to decide when batch review may activate; it must exist and
   accrue from your first reviewed session, or the gate has no data. One line per reviewer run.
+- **docs/REVIEWER-AUDIT.log** — copy as-is (its header line is the whole content) and
+  **commit it in your first harness commit**. The stamp hook machine-appends one line per
+  reviewer verdict — PASS and FAIL, each pinned to a HEAD — so a FAIL is physically present
+  in the diff you push. It corroborates REVIEWER-LOG; it never replaces it (machine facts
+  and human judgment stay in separate files). See the checklist item below on verifying it
+  is actually *tracked*.
 - **.claude/agents/reviewer.md** — point its checklist at *your* invariants and decision-record
   numbers as they come to exist. Keep the verdict protocol verbatim. **Re-check the `model:` pin
   against current model names before you rely on it:** the kit pins a concrete model, but concrete
@@ -93,6 +105,31 @@ module directly — if your `vitest` include glob covers `tests/**/*.test.ts`, y
 4. Run the gate test suite; green.
 5. Make a real (tiny) change, run the wrap protocol, commit, run the reviewer, watch the
    stamp appear, push. That full loop, once, end to end — now you trust it.
+6. Verify the audit trail is **tracked**, not merely present:
+   `git ls-files docs/REVIEWER-AUDIT.log` must print the path (and
+   `git check-ignore -v docs/REVIEWER-AUDIT.log` must print nothing). Creation is not
+   tracking: a `*.log` pattern anywhere in your `.gitignore` silently defeats the trail —
+   `git add -A` skips ignored files without a word. The source project shipped exactly
+   this hole and only its review gate caught it; the kit's `.gitignore` carries the
+   `!docs/REVIEWER-AUDIT.log` negation, but YOUR project's ignore rules merge in too —
+   check the artifact, not the intention.
+
+## 6 · Not using Claude Code? (AGENTS.md compatibility)
+
+The method is harness-agnostic; only the kit's enforcement points are Claude-Code-shaped
+(hooks, subagents, `CLAUDE.md`). If your agent tool reads the emerging `AGENTS.md`
+convention instead, adopt with one rename: put the operating-rules content (what
+`CLAUDE.template.md` becomes) in `AGENTS.md`, and keep any tool-specific file as a thin
+importer pointing at it. Two cautions, both single-source (book/10):
+
+- **Pick exactly ONE normative file.** Whichever name your tools actually read is the
+  law; every other rules file is a pointer to it. Two "operating rules" files WILL drift,
+  and rules-drift is the most expensive kind — it corrupts every later decision.
+- **Claude Code does not read `AGENTS.md` natively** (as of May 2026: "not planned").
+  A Claude-Code-only project gains nothing from the rename — the kit's hooks and docs
+  reference `CLAUDE.md` by name, and renaming is churn for tools you don't run. Add
+  `AGENTS.md` at the moment a non-Claude agent tool actually joins the project, not
+  before (build for a real, present requirement — the same rule the whole method runs on).
 
 ## 5 · Bootstrap honesty
 
